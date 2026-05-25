@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MeltGym — Panel de administración</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222;
+    --border: rgba(255,255,255,0.08); --accent: #e8ff47; --accent2: #ff6b35;
+    --text: #f0f0f0; --muted: #888; --danger: #ff4444; --success: #4caf50;
+    --radius: 10px; --font: 'DM Sans', sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 1.5rem 1rem; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .logo { font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 1.5rem; padding: 0 8px; letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all 0.15s; border: 1px solid transparent; user-select: none; }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: var(--accent); color: #000; font-weight: 500; }
+  .nav-item .ni { font-size: 16px; }
+  .main { flex: 1; padding: 2rem; overflow-y: auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 1.5rem; }
+  h2 { color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-size: 11px; margin-bottom: 1rem; font-weight: 500; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .stat { padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .stat .num { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--accent); }
+  .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .form-row label { font-size: 12px; color: var(--muted); }
+  .form-row input, .form-row select, .form-row textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-family: var(--font); font-size: 14px; outline: none; transition: border 0.15s; width: 100%; }
+  .form-row input:focus, .form-row select:focus { border-color: var(--accent); }
+  .form-row textarea { resize: vertical; min-height: 70px; }
+  .btn { padding: 9px 18px; border-radius: 7px; font-family: var(--font); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d4e840; }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-family: var(--font); }
+  .btn-danger:hover { background: rgba(255,68,68,0.1); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 12px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  td { padding: 11px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: rgba(76,175,80,0.15); color: #4caf50; }
+  .badge-amber { background: rgba(255,165,0,0.15); color: orange; }
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; font-size: 13px; min-width: 220px; animation: fadeIn 0.2s ease; display: flex; align-items: center; gap: 8px; }
+  .toast.ok { border-left: 3px solid var(--success); }
+  .toast.err { border-left: 3px solid var(--danger); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .empty { text-align: center; padding: 2rem; color: var(--muted); font-size: 14px; }
+  .api-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 2rem; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .api-bar label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .api-bar input { flex: 1; background: transparent; border: none; color: var(--text); font-family: 'Space Mono', monospace; font-size: 13px; outline: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+  .dot.off { background: var(--danger); }
+  select option { background: #222; }
+</style>
+</head>
+<body>
+<div class="toast-container" id="toasts"></div>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="logo">MELT<span>GYM</span></div>
+    <div class="nav-item active" onclick="nav('dashboard', this)"><i class="ti ti-layout-dashboard ni"></i> Dashboard</div>
+    <div class="nav-item" onclick="nav('usuarios', this)"><i class="ti ti-users ni"></i> Usuarios</div>
+    <div class="nav-item" onclick="nav('membresias', this)"><i class="ti ti-id-badge ni"></i> Membresías</div>
+    <div class="nav-item" onclick="nav('clases', this)"><i class="ti ti-yoga ni"></i> Clases</div>
+    <div class="nav-item" onclick="nav('inscripciones', this)"><i class="ti ti-clipboard-list ni"></i> Inscripciones</div>
+    <div class="nav-item" onclick="nav('pagos', this)"><i class="ti ti-credit-card ni"></i> Pagos</div>
+  </nav>
+  <main class="main">
+    <div class="api-bar">
+      <div class="dot off" id="dot"></div>
+      <label>API URL:</label>
+      <input id="apiUrl" value="http://localhost:8000" placeholder="https://tu-backend.com" oninput="saveUrl()" />
+      <button class="btn btn-primary btn-sm" onclick="testConnection()">Probar conexión</button>
+    </div>
+
+    <div id="s-dashboard" class="section active">
+      <h1>Dashboard</h1>
+      <div class="grid3" style="margin-bottom:1.5rem;">
+        <div class="stat"><div class="num" id="d-usuarios">—</div><div class="lbl">Usuarios registrados</div></div>
+        <div class="stat"><div class="num" id="d-clases">—</div><div class="lbl">Clases activas</div></div>
+        <div class="stat"><div class="num" id="d-membresias">—</div><div class="lbl">Tipos de membresía</div></div>
+      </div>
+      <div class="card">
+        <h2>Últimos usuarios</h2>
+        <table><thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th></tr></thead><tbody id="d-tabla"></tbody></table>
+      </div>
+    </div>
+
+    <div id="s-usuarios" class="section">
+      <h1>Usuarios</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Nuevo usuario</h2>
+          <div class="form-row"><label>Nombre</label><input id="u-nombre" placeholder="Juan" /></div>
+          <div class="form-row"><label>Apellido</label><input id="u-apellido" placeholder="Pérez" /></div>
+          <div class="form-row"><label>Correo</label><input id="u-correo" type="email" placeholder="juan@email.com" /></div>
+          <div class="form-row"><label>Contraseña</label><input id="u-pass" type="password" placeholder="••••••••" /></div>
+          <div class="form-row"><label>Teléfono</label><input id="u-tel" placeholder="656 123 4567" /></div>
+          <button class="btn btn-primary" onclick="crearUsuario()">Crear usuario</button>
+        </div>
+        <div class="card">
+          <h2>Lista de usuarios</h2>
+          <table><thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th></th></tr></thead><tbody id="u-tabla"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="s-membresias" class="section">
+      <h1>Membresías</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Nueva membresía</h2>
+          <div class="form-row"><label>Nombre</label><input id="m-nombre" placeholder="Mensual Premium" /></div>
+          <div class="form-row"><label>Duración (meses)</label><input id="m-dur" type="number" min="1" placeholder="1" /></div>
+          <div class="form-row"><label>Precio (MXN)</label><input id="m-precio" type="number" step="0.01" placeholder="450.00" /></div>
+          <button class="btn btn-primary" onclick="crearMembresia()">Crear membresía</button>
+        </div>
+        <div class="card">
+          <h2>Membresías disponibles</h2>
+          <table><thead><tr><th>Nombre</th><th>Duración</th><th>Precio</th></tr></thead><tbody id="m-tabla"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="s-clases" class="section">
+      <h1>Clases</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Nueva clase</h2>
+          <div class="form-row"><label>Nombre</label><input id="c-nombre" placeholder="Spinning" /></div>
+          <div class="form-row"><label>Descripción</label><textarea id="c-desc" placeholder="Clase de ciclismo indoor..."></textarea></div>
+          <div class="form-row"><label>Cupo máximo</label><input id="c-cupo" type="number" min="1" placeholder="20" /></div>
+          <div class="form-row"><label>Horario</label><input id="c-horario" placeholder="Lunes y miércoles 7:00 AM" /></div>
+          <div class="form-row"><label>Instructor</label><input id="c-instructor" placeholder="Carlos Méndez" /></div>
+          <button class="btn btn-primary" onclick="crearClase()">Crear clase</button>
+        </div>
+        <div class="card">
+          <h2>Clases registradas</h2>
+          <table><thead><tr><th>Nombre</th><th>Instructor</th><th>Cupo</th><th></th></tr></thead><tbody id="c-tabla"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="s-inscripciones" class="section">
+      <h1>Inscripciones a clases</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Inscribir usuario</h2>
+          <div class="form-row"><label>Usuario</label><select id="i-usuario"><option value="">— seleccionar —</option></select></div>
+          <div class="form-row"><label>Clase</label><select id="i-clase"><option value="">— seleccionar —</option></select></div>
+          <button class="btn btn-primary" onclick="inscribir()">Inscribir</button>
+        </div>
+        <div class="card">
+          <h2>Inscripciones activas</h2>
+          <table><thead><tr><th>Usuario</th><th>Clase</th></tr></thead><tbody id="i-tabla"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="s-pagos" class="section">
+      <h1>Pagos</h1>
+      <div class="grid2">
+        <div class="card">
+          <h2>Registrar pago</h2>
+          <div class="form-row"><label>Usuario</label><select id="p-usuario"><option value="">— seleccionar —</option></select></div>
+          <div class="form-row"><label>Membresía</label><select id="p-membresia"><option value="">— seleccionar —</option></select></div>
+          <div class="form-row"><label>Monto (MXN)</label><input id="p-monto" type="number" step="0.01" placeholder="450.00" /></div>
+          <div class="form-row"><label>Fecha inicio</label><input id="p-inicio" type="date" /></div>
+          <div class="form-row"><label>Fecha fin</label><input id="p-fin" type="date" /></div>
+          <div class="form-row"><label>Método de pago</label>
+            <select id="p-metodo">
+              <option value="">— seleccionar —</option>
+              <option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="registrarPago()">Registrar pago</button>
+        </div>
+        <div class="card">
+          <h2>Historial de pagos</h2>
+          <table><thead><tr><th>Usuario</th><th>Membresía</th><th>Monto</th><th>Fecha</th></tr></thead><tbody id="p-tabla"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let API = localStorage.getItem('gym_api') || 'http://localhost:8000';
+document.getElementById('apiUrl').value = API;
+
+function saveUrl() {
+  API = document.getElementById('apiUrl').value.replace(/\/$/, '');
+  localStorage.setItem('gym_api', API);
+}
+
+async function req(method, path, params) {
+  let url = API + path;
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (params) url += '?' + new URLSearchParams(params);
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function toast(msg, ok=true) {
+  const c = document.getElementById('toasts');
+  const d = document.createElement('div');
+  d.className = 'toast ' + (ok ? 'ok' : 'err');
+  d.innerHTML = `<i class="ti ti-${ok ? 'check' : 'x'}" style="color:${ok ? 'var(--success)' : 'var(--danger)'}"></i> ${msg}`;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+}
+
+function nav(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('s-' + id).classList.add('active');
+  el.classList.add('active');
+  const loaders = { dashboard: loadDashboard, usuarios: loadUsuarios, membresias: loadMembresias, clases: loadClases, inscripciones: loadInscripciones, pagos: loadPagos };
+  if (loaders[id]) loaders[id]();
+}
+
+async function testConnection() {
+  try {
+    await req('GET', '/');
+    document.getElementById('dot').className = 'dot';
+    toast('Conexión exitosa');
+    loadDashboard();
+  } catch(e) {
+    document.getElementById('dot').className = 'dot off';
+    toast('No se pudo conectar', false);
+  }
+}
+
+async function loadDashboard() {
+  try {
+    const [usuarios, clases, membresias] = await Promise.all([req('GET','/usuarios'), req('GET','/clases'), req('GET','/membresias')]);
+    document.getElementById('d-usuarios').textContent = usuarios.length;
+    document.getElementById('d-clases').textContent = clases.length;
+    document.getElementById('d-membresias').textContent = membresias.length;
+    document.getElementById('d-tabla').innerHTML = usuarios.slice(-5).reverse().map(u =>
+      `<tr><td>${u.nombre} ${u.apellido||''}</td><td style="color:var(--muted)">${u.correo||''}</td><td>${u.telefono||''}</td></tr>`
+    ).join('') || '<tr><td colspan="3" class="empty">Sin usuarios</td></tr>';
+  } catch(e) { toast('Configura la URL de tu API primero', false); }
+}
+
+async function loadUsuarios() {
+  try {
+    const users = await req('GET', '/usuarios');
+    document.getElementById('u-tabla').innerHTML = users.map(u =>
+      `<tr><td style="color:var(--muted);font-family:'Space Mono',monospace;font-size:12px">#${u.id_usuario}</td><td>${u.nombre} ${u.apellido||''}</td><td style="color:var(--muted)">${u.correo||''}</td><td><button class="btn-danger" onclick="eliminarUsuario(${u.id_usuario})">Eliminar</button></td></tr>`
+    ).join('') || '<tr><td colspan="4" class="empty">Sin usuarios</td></tr>';
+  } catch(e) { toast('Error cargando usuarios', false); }
+}
+
+async function crearUsuario() {
+  const body = { nombre: document.getElementById('u-nombre').value, apellido: document.getElementById('u-apellido').value, correo: document.getElementById('u-correo').value, contraseña: document.getElementById('u-pass').value, telefono: document.getElementById('u-tel').value };
+  if (!body.nombre || !body.correo) return toast('Nombre y correo son requeridos', false);
+  try { await req('POST', '/usuarios', body); toast('Usuario creado'); ['u-nombre','u-apellido','u-correo','u-pass','u-tel'].forEach(id => document.getElementById(id).value=''); loadUsuarios(); }
+  catch(e) { toast('Error: ' + e.message, false); }
+}
+
+async function eliminarUsuario(id) {
+  if (!confirm('¿Eliminar usuario #' + id + '?')) return;
+  try { await req('DELETE', '/usuarios/' + id); toast('Usuario eliminado'); loadUsuarios(); }
+  catch(e) { toast('Error eliminando usuario', false); }
+}
+
+async function loadMembresias() {
+  try {
+    const mems = await req('GET', '/membresias');
+    document.getElementById('m-tabla').innerHTML = mems.map(m =>
+      `<tr><td>${m.nombre}</td><td>${m.duracion_meses} mes(es)</td><td style="color:var(--accent);font-family:'Space Mono',monospace">$${parseFloat(m.precio).toFixed(2)}</td></tr>`
+    ).join('') || '<tr><td colspan="3" class="empty">Sin membresías</td></tr>';
+  } catch(e) { toast('Error cargando membresías', false); }
+}
+
+async function crearMembresia() {
+  const p = { nombre: document.getElementById('m-nombre').value, duracion_meses: document.getElementById('m-dur').value, precio: document.getElementById('m-precio').value };
+  if (!p.nombre || !p.duracion_meses || !p.precio) return toast('Todos los campos son requeridos', false);
+  try { await req('POST', '/membresias', p); toast('Membresía creada'); ['m-nombre','m-dur','m-precio'].forEach(id => document.getElementById(id).value=''); loadMembresias(); }
+  catch(e) { toast('Error: ' + e.message, false); }
+}
+
+async function loadClases() {
+  try {
+    const clases = await req('GET', '/clases');
+    document.getElementById('c-tabla').innerHTML = clases.map(c =>
+      `<tr><td>${c.nombre}</td><td style="color:var(--muted)">${c.instructor}</td><td><span class="badge badge-green">${c.cupo_maximo} lugares</span></td><td><button class="btn-danger" onclick="eliminarClase(${c.id_clase})">Eliminar</button></td></tr>`
+    ).join('') || '<tr><td colspan="4" class="empty">Sin clases</td></tr>';
+  } catch(e) { toast('Error cargando clases', false); }
+}
+
+async function crearClase() {
+  const p = { nombre: document.getElementById('c-nombre').value, descripcion: document.getElementById('c-desc').value, cupo_maximo: document.getElementById('c-cupo').value, horario: document.getElementById('c-horario').value, instructor: document.getElementById('c-instructor').value };
+  if (!p.nombre) return toast('El nombre es requerido', false);
+  try { await req('POST', '/clases', p); toast('Clase creada'); ['c-nombre','c-desc','c-cupo','c-horario','c-instructor'].forEach(id => document.getElementById(id).value=''); loadClases(); }
+  catch(e) { toast('Error: ' + e.message, false); }
+}
+
+async function eliminarClase(id) {
+  if (!confirm('¿Eliminar clase #' + id + '?')) return;
+  try { await req('DELETE', '/clases/' + id); toast('Clase eliminada'); loadClases(); }
+  catch(e) { toast('Error eliminando clase', false); }
+}
+
+async function loadInscripciones() {
+  try {
+    const [usuarios, clases, inscripciones] = await Promise.all([req('GET','/usuarios'), req('GET','/clases'), req('GET','/inscripciones')]);
+    document.getElementById('i-usuario').innerHTML = '<option value="">— seleccionar —</option>' + usuarios.map(u => `<option value="${u.id_usuario}">${u.nombre} ${u.apellido||''}</option>`).join('');
+    document.getElementById('i-clase').innerHTML = '<option value="">— seleccionar —</option>' + clases.map(c => `<option value="${c.id_clase}">${c.nombre}</option>`).join('');
+    document.getElementById('i-tabla').innerHTML = inscripciones.map(i =>
+      `<tr><td>${i[1]||i.nombre||''}</td><td><span class="badge badge-amber">${i[2]||i.clase||''}</span></td></tr>`
+    ).join('') || '<tr><td colspan="2" class="empty">Sin inscripciones</td></tr>';
+  } catch(e) { toast('Error cargando inscripciones', false); }
+}
+
+async function inscribir() {
+  const id_usuario = document.getElementById('i-usuario').value;
+  const id_clase = document.getElementById('i-clase').value;
+  if (!id_usuario || !id_clase) return toast('Selecciona usuario y clase', false);
+  try { await req('POST', '/inscripciones', { id_usuario, id_clase }); toast('Usuario inscrito'); loadInscripciones(); }
+  catch(e) { toast('Error: ' + e.message, false); }
+}
+
+async function loadPagos() {
+  try {
+    const [usuarios, membresias, pagos] = await Promise.all([req('GET','/usuarios'), req('GET','/membresias'), req('GET','/pagos')]);
+    document.getElementById('p-usuario').innerHTML = '<option value="">— seleccionar —</option>' + usuarios.map(u => `<option value="${u.id_usuario}">${u.nombre} ${u.apellido||''}</option>`).join('');
+    document.getElementById('p-membresia').innerHTML = '<option value="">— seleccionar —</option>' + membresias.map(m => `<option value="${m.id_membresia}">${m.nombre} — $${parseFloat(m.precio).toFixed(2)}</option>`).join('');
+    document.getElementById('p-tabla').innerHTML = pagos.map(p =>
+      `<tr><td>${p[1]||p.nombre||''}</td><td style="color:var(--muted)">${p[2]||p.membresia||''}</td><td style="color:var(--accent);font-family:'Space Mono',monospace">$${parseFloat(p[3]||p.monto||0).toFixed(2)}</td><td style="color:var(--muted);font-size:12px">${(p[4]||p.fecha_pago||'').toString().substring(0,10)}</td></tr>`
+    ).join('') || '<tr><td colspan="4" class="empty">Sin pagos</td></tr>';
+  } catch(e) { toast('Error cargando pagos', false); }
+}
+
+async function registrarPago() {
+  const p = { id_usuario: document.getElementById('p-usuario').value, id_membresia: document.getElementById('p-membresia').value, monto: document.getElementById('p-monto').value, fecha_inicio: document.getElementById('p-inicio').value, fecha_fin: document.getElementById('p-fin').value, metodo_pago: document.getElementById('p-metodo').value };
+  if (!p.id_usuario || !p.id_membresia || !p.monto) return toast('Faltan campos requeridos', false);
+  try { await req('POST', '/pagos', p); toast('Pago registrado'); loadPagos(); }
+  catch(e) { toast('Error: ' + e.message, false); }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
